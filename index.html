@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sincronizador de stock ML ↔ Google Sheets</title>
+<style>
+  body { font-family: system-ui, Arial, sans-serif; max-width: 680px; margin: 40px auto; padding: 0 20px; color: #222; line-height: 1.5; }
+  h1 { font-size: 1.5rem; }
+  .caja { background: #f5f5f5; border-radius: 8px; padding: 16px; margin: 16px 0; }
+  .ok { background: #e8f5e9; border: 1px solid #a5d6a7; }
+  .error { background: #ffebee; border: 1px solid #ef9a9a; }
+  input { width: 100%; padding: 8px; font-family: monospace; box-sizing: border-box; }
+  button { margin-top: 10px; padding: 8px 16px; background: #3483fa; color: #fff; border: 0; border-radius: 6px; cursor: pointer; font-size: 1rem; }
+  ul { padding-left: 20px; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+
+<!-- Se muestra cuando Mercado Libre redirige con ?code= -->
+<section id="vista-codigo" hidden>
+  <h1>✅ Autorización recibida</h1>
+  <div class="caja ok">
+    <p>Copiá esta URL y pegala en el cuadro <b>"Conectar Mercado Libre"</b> de tu planilla. El código vence en pocos minutos.</p>
+    <input id="url" readonly>
+    <button id="copiar">Copiar</button>
+    <span id="copiado"></span>
+  </div>
+  <p>Después podés cerrar esta pestaña.</p>
+</section>
+
+<!-- Se muestra si el usuario rechazó la autorización -->
+<section id="vista-error" hidden>
+  <h1>No se completó la autorización</h1>
+  <div class="caja error"><p id="detalle-error"></p></div>
+  <p>Volvé a la planilla y usá de nuevo <b>Mercado Libre → 2. Conectar cuenta</b>.</p>
+</section>
+
+<!-- Presentación del proyecto (visita normal / demo) -->
+<section id="vista-info">
+  <h1>Sincronizador de stock Mercado Libre ↔ Google Sheets</h1>
+  <p>Herramienta de uso personal hecha con Google Apps Script para gestionar el stock de mis propias publicaciones de Mercado Libre desde una planilla de Google.</p>
+  <div class="caja">
+    <b>Qué hace</b>
+    <ul>
+      <li>Lee las publicaciones del vendedor: ID, título, precio, stock disponible y estado.</li>
+      <li>Permite actualizar el stock disponible de cada publicación desde la planilla.</li>
+      <li>Se conecta solo con la cuenta del propio vendedor mediante OAuth 2.0.</li>
+    </ul>
+    <b>Qué no hace</b>
+    <ul>
+      <li>No accede a datos de compradores, ventas, pagos ni mensajes.</li>
+      <li>No guarda datos en servidores externos: todo queda en la cuenta de Google del vendedor.</li>
+    </ul>
+  </div>
+  <p>Esta página también funciona como URL de redirección de la autorización.</p>
+</section>
+
+<script>
+  const p = new URLSearchParams(location.search);
+  if (p.get('code')) {
+    document.getElementById('vista-info').hidden = true;
+    document.getElementById('vista-codigo').hidden = false;
+    const input = document.getElementById('url');
+    input.value = location.href;
+    document.getElementById('copiar').onclick = async () => {
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (e) { input.select(); document.execCommand('copy'); }
+      document.getElementById('copiado').textContent = ' ¡Copiado!';
+    };
+    // Sacar el código de la barra de direcciones para que no quede en el historial
+    history.replaceState(null, '', location.pathname);
+  } else if (p.get('error')) {
+    document.getElementById('vista-info').hidden = true;
+    document.getElementById('vista-error').hidden = false;
+    document.getElementById('detalle-error').textContent = p.get('error_description') || p.get('error');
+  }
+</script>
+</body>
+</html>
